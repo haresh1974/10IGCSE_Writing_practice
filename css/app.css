@@ -145,3 +145,11 @@ table.form td:first-child{background:#f1f4fa;font-weight:600;width:42%}
 .tkc{padding:4px 12px 12px;font-size:13.5px;line-height:1.5;overflow-x:auto}.tkc p{margin:6px 0}.tkc ul,.tkc ol{padding-left:20px;margin:6px 0}
 .tkc table{border-collapse:collapse;width:100%;font-size:12.5px;margin:8px 0}.tkc th,.tkc td{border:1px solid #e3d9a8;padding:4px 6px;vertical-align:top;text-align:left}.tkc th{background:#fff3c4}
 @media print{#toolkit{display:none!important}}
+
+.q1ov{position:relative;container-type:inline-size;max-width:760px;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:#fff}
+.q1ov img{display:block;width:100%;height:auto;border-radius:8px}
+.gin.q1o{position:absolute;margin:0;display:block}
+.gin.q1o input{width:100%;height:100%;padding:0 .8cqw;box-sizing:border-box;border:1.5px solid #7a8bb8;border-radius:4px;background:rgba(255,254,246,.92);font-size:2.3cqw;font-family:inherit;color:#1b2a6b}
+.gin.q1o input::placeholder{color:#9aa6c8;font-size:1.9cqw}
+.txtver{margin:8px 0}.txtver summary{cursor:pointer;font-weight:600;color:var(--mut)}.gmark{color:var(--mut)}
+.gin.q1o input{display:block}.q1wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}.q1wrap .q1ov{min-width:620px}

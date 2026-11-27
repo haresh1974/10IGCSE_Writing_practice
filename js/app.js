@@ -153,10 +153,17 @@ function critOf(t){ const c=(t||'').split(/e\.g\.?[:,]?/i)[0].replace(/[\s,:;]+$
 const REFSTOP=new Set('refuse vocabulary which cannot considered considered as the any not appropriate word words spelling spellings that than with from for and are is can what such'.split(' '));
 function refSet(txt){ return new Set(strip(txt||'').replace(/[^a-z0-9’' \-]/g,' ').split(/\s+/).filter(x=>x.length>2&&!REFSTOP.has(x))); }
 function exsOf(txt){ const t=txt||''; const i=t.search(/e\.g\.?[:,]?|:/); const part=i>=0?t.slice(i).replace(/^e\.g\.?[:,]?|^:/,''):''; return part.split(/[,;\/]|\s+|\(|\)/).map(x=>strip(x.replace(/[.“”"]/g,'')).trim()).filter(x=>x.length>1); }
+function ovHtml(p,F){
+  const W=F.w,H=F.h;
+  const ins=F.f.map((f,i)=>{ const n=i+1,x0=f[0]-4,x1=f[2]+4,y=f[1]; const l=x0/W*100,t=(y-21)/H*100,w=(x1-x0)/W*100,h=27/H*100;
+    return `<span class="gin q1o" style="left:${l.toFixed(2)}%;top:${t.toFixed(2)}%;width:${w.toFixed(2)}%;height:${h.toFixed(2)}%"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-gap="${n}" aria-label="Gap ${n}" placeholder="${n}" value="${esc(LS.get('wd:'+p.id+':g'+n,''))}"></span>`; }).join('');
+  return `<div class="q1wrap"><div class="q1ov"><img src="img/q1/${p.id}.png" alt="Original Q1 form" draggable="false">${ins}</div></div><p class="note" style="margin:6px 0">Write directly on the original form. The numbered boxes are the gaps (swipe sideways on a phone). Prefer words you can tap? Open the text version below.</p>`;
+}
 function renderQ1(host,p){
   const q=p.q1; const maps=p.maps.q1; let n=0;
+  const F=(window.Q1F||{})[p.id]; const OV=!!F;
   const rows=q.rows.map(r=>{
-    const val=annotate(r[1]).replace(/\{<span class="w" data-w="GAP">GAP<\/span>\}|\{GAP\}/g,()=>{ n++; return `<span class="gin" data-n="${n}"><i>${n}</i><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-gap="${n}" aria-label="Gap ${n}" value="${esc(LS.get('wd:'+p.id+':g'+n,''))}"></span>`; });
+    const val=annotate(r[1]).replace(/\{<span class="w" data-w="GAP">GAP<\/span>\}|\{GAP\}/g,()=>{ n++; return OV?`<span class="gmark">▢ ${n}</span>`:`<span class="gin" data-n="${n}"><i>${n}</i><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" data-gap="${n}" aria-label="Gap ${n}" value="${esc(LS.get('wd:'+p.id+':g'+n,''))}"></span>`; });
     return `<tr><td>${annotate(r[0])}</td><td>${val}</td></tr>`;
   }).join('');
   let gh='';
@@ -166,15 +173,15 @@ function renderQ1(host,p){
       return `<div class="gc"><h4>${label}</h4><div class="crit">${esc(critOf(g.accept))}</div>${hintLine(maps[gi],'Tricolore 4 — vocabulary:')}<div class="tipbar"><button class="btn sm" data-rev="acc${gi}">Show examples from the mark scheme</button>${g.refuse?`<button class="btn sm" data-rev="ref${gi}">Show what is refused</button>`:''}</div><div class="reveal acc" id="acc${gi}" hidden>${esc(g.accept)}</div><div class="reveal ref" id="ref${gi}" hidden>${esc(g.refuse||'')}</div></div>`;
     }).join('');
   } else gh='<div class="note">The mark scheme for this paper’s Q1 isn’t available, so there are no accepted/refused examples — use the textbook pages below.</div>';
-  host.innerHTML=`<div class="card"><h3>Question 1 <span class="marks">5 marks</span></h3><p class="instr">${annotate(q.intro||'Complétez la fiche en français.')} <em>Write <b>one word or a short phrase</b> in each gap. Spelling must be accurate.</em></p><table class="form"><tbody>${rows}</tbody></table><div class="tipbar"><button class="btn pri" id="q1check">Check my spelling</button><button class="btn" id="q1img">Show the original form</button><button class="btn" id="q1clear">Clear</button></div><div id="q1res" class="note" style="margin-top:6px"></div><img id="q1pic" class="q1img" hidden alt="Original Q1 form" src="img/q1/${p.id}.png"></div><div class="card"><h3>Help for each gap</h3><div class="note">Reveal the mark-scheme examples only after you have tried.</div>${gh}</div>`;
-  $$('input[data-gap]',host).forEach(i=>i.addEventListener('input',()=>{ LS.set('wd:'+p.id+':g'+i.dataset.gap,i.value); i.parentNode.className='gin'; }));
+  host.innerHTML=`<div class="card"><h3>Question 1 <span class="marks">5 marks</span></h3><p class="instr">${annotate(q.intro||'Complétez la fiche en français.')} <em>Write <b>one word or a short phrase</b> in each gap. Spelling must be accurate.</em></p>${OV?ovHtml(p,F):''}${OV?`<details class="txtver"><summary>Text version — tap words for meanings</summary><table class="form"><tbody>${rows}</tbody></table></details>`:`<table class="form"><tbody>${rows}</tbody></table>`}<div class="tipbar"><button class="btn pri" id="q1check">Check my spelling</button>${OV?'':'<button class="btn" id="q1img">Show the original form</button>'}<button class="btn" id="q1clear">Clear</button></div><div id="q1res" class="note" style="margin-top:6px"></div>${OV?'':`<img id="q1pic" class="q1img" hidden alt="Original Q1 form" src="img/q1/${p.id}.png">`}</div><div class="card"><h3>Help for each gap</h3><div class="note">Reveal the mark-scheme examples only after you have tried.</div>${gh}</div>`;
+  $$('input[data-gap]',host).forEach(i=>i.addEventListener('input',()=>{ LS.set('wd:'+p.id+':g'+i.dataset.gap,i.value); i.parentNode.classList.remove('ok','bad','warn'); }));
   $$('[data-rev]',host).forEach(b=>b.onclick=()=>{ const e=$('#'+b.dataset.rev,host); e.hidden=!e.hidden; });
-  $('#q1img',host).onclick=e=>{ const im=$('#q1pic',host); im.hidden=!im.hidden; e.target.textContent=im.hidden?'Show the original form':'Hide the original form'; };
-  $('#q1clear',host).onclick=()=>{ $$('input[data-gap]',host).forEach(i=>{ i.value=''; LS.set('wd:'+p.id+':g'+i.dataset.gap,''); i.parentNode.className='gin'; }); $('#q1res',host).textContent=''; };
+  if($('#q1img',host)) $('#q1img',host).onclick=e=>{ const im=$('#q1pic',host); im.hidden=!im.hidden; e.target.textContent=im.hidden?'Show the original form':'Hide the original form'; };
+  $('#q1clear',host).onclick=()=>{ $$('input[data-gap]',host).forEach(i=>{ i.value=''; LS.set('wd:'+p.id+':g'+i.dataset.gap,''); i.parentNode.classList.remove('ok','bad','warn'); }); $('#q1res',host).textContent=''; };
   $('#q1check',host).onclick=async()=>{
     const sp=await loadSpell(); let ok=0,bad=0,empty=0; const out=[];
     $$('input[data-gap]',host).forEach(inp=>{
-      const n=+inp.dataset.gap, v=inp.value.trim(), wrap=inp.parentNode; wrap.className='gin';
+      const n=+inp.dataset.gap, v=inp.value.trim(), wrap=inp.parentNode; wrap.classList.remove('ok','bad','warn');
       if(!v){ empty++; return; }
       const g=q.gaps.find(g=>g.gaps.includes(n));
       const sv=strip(v).replace(/[^a-z0-9’' -]/g,'');
