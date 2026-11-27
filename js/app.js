@@ -80,7 +80,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-close]')){ sheet.hidden=true; return; }
   if(!e.target.closest('#sheet')) sheet.hidden=true;
 });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ sheet.hidden=true; hidePop(); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ sheet.hidden=true; hidePop(); const tp=$('#tbp'); if(tp&&!tp.hidden){ tp.hidden=true; document.body.classList.remove('tbopen'); } } });
 window.addEventListener('scroll',hidePop,true);
 
 /* ---------- textbook hint chips ---------- */
@@ -88,8 +88,40 @@ function chip(r,forceKind){
   let k=r.k||forceKind; if(!k) k=/^\d+[A-Z]\s/.test(r.t)?'unit':'vocab';
   const cls=k==='gram'?'gram':k==='vocab'?'voc':'';
   const icon=k==='gram'?'🧩':k==='vocab'?'🔤':'📘';
-  return `<span class="pg ${cls}" title="${k==='gram'?'Grammar reference':k==='vocab'?'Vocabulary list':'Unit section'}">${icon} <b>${esc(r.t.replace(/^Grammar: /,''))}</b> · ${esc(r.p)}</span>`;
+  return `<button type="button" class="pg ${cls}" data-tb="${esc(r.t)}" data-pp="${esc(r.p)}" data-k="${k}" title="Tap to read the sentences from these pages, with English">${icon} <b>${esc(r.t.replace(/^Grammar: /,''))}</b> · ${esc(r.p)} <span class="rd">read ▸</span></button>`;
 }
+
+/* ---------- textbook content panel ---------- */
+let tbP=null;
+function loadTB(){
+  if(window.TB) return Promise.resolve(window.TB);
+  if(tbP) return tbP;
+  tbP=new Promise(res=>{ const s=document.createElement('script'); s.src='data/tb.js'; s.onload=()=>res(window.TB); s.onerror=()=>res(null); document.head.appendChild(s); });
+  return tbP;
+}
+function ppList(p){ const m=String(p).match(/(\d+)(?:\D+(\d+))?/); if(!m) return []; const a=+m[1], b=m[2]?+m[2]:a; const o=[]; for(let i=a;i<=b;i++) o.push(i); return o; }
+async function openTB(title,pp,k){
+  const box=$('#tbp'); box.hidden=false; document.body.classList.add('tbopen');
+  $('#tbTitle').textContent=title.replace(/^Grammar: /,''); $('#tbSub').textContent='Tricolore 4 · '+pp;
+  const body=$('#tbBody'); body.innerHTML='<p class="note">Loading…</p>';
+  const T=await loadTB(); if(!T){ body.innerHTML='<p class="note">Could not load the textbook text. Check your connection and try again.</p>'; return; }
+  let html='', found=0;
+  ppList(pp).forEach(pg=>{
+    const S=T.s[pg]||[], V=(k==='vocab'?T.v[pg]:null)||[];
+    if(!S.length&&!V.length) return; found++;
+    html+=`<h4 class="tbpg">Page ${pg}</h4>`;
+    if(S.length) html+=S.map(([f,e])=>`<div class="tbs"><div class="fr">${annotate(f)}</div><div class="en">${esc(e)}</div></div>`).join('');
+    if(V.length) html+=`<div class="tbv">${V.map(l=>`<div>${esc(l)}</div>`).join('')}</div>`;
+  });
+  body.innerHTML=(html||`<p class="note">No readable text could be extracted for these pages — please open them in your textbook.</p>`)+
+    `<p class="note" style="margin-top:12px">Text read from the scanned book, so a few words may be slightly off. Sentences that could not be read clearly are left out — check the book page itself for the full content.</p>`;
+  body.scrollTop=0;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-tb]'); if(b){ e.preventDefault(); openTB(b.dataset.tb,b.dataset.pp,b.dataset.k); return; }
+  if(e.target.closest('#tbClose')){ $('#tbp').hidden=true; document.body.classList.remove('tbopen'); }
+});
+document.addEventListener('change',e=>{ if(e.target.id==='tbEn') $('#tbp').classList.toggle('noen',!e.target.checked); });
 function hintLine(refs,label){
   if(!refs||!refs.length) return '';
   return `<div class="hint"><span class="lbl">📖 ${esc(label||'Tricolore 4 — look up:')}</span>${refs.map(r=>chip(r)).join('')}</div>`;
@@ -98,7 +130,7 @@ function hintLine(refs,label){
 function setNav(k){ $('#nav-papers').classList.toggle('on',k==='papers'); $('#nav-dict').classList.toggle('on',k==='dict'); }
 function route(){
   const h=location.hash.replace(/^#\/?/,''); const p=h.split('/').map(decodeURIComponent);
-  hidePop(); sheet.hidden=true;
+  hidePop(); sheet.hidden=true; { const tp=$('#tbp'); if(tp){ tp.hidden=true; document.body.classList.remove('tbopen'); } }
   if(p[0]==='p'&&PBY[p[1]]){ setNav('papers'); renderPaper(PBY[p[1]],p[2]||'q1'); }
   else if(p[0]==='dict'){ setNav('dict'); renderDict(p[1]||''); }
   else { setNav('papers'); renderHome(); }
