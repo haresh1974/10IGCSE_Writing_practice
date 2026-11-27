@@ -277,7 +277,7 @@ const STOP=new Set('vous votre vos quel quelle quels quelles quand comment pourq
 function keysOf(b){ return strip(b).replace(/[^a-z0-9’' -]/g,' ').split(/\s+/).filter(w=>w.length>=5&&!STOP.has(w)).map(w=>w.slice(0,5)).filter((v,i,a)=>a.indexOf(v)===i); }
 /* ---------- toolkit ---------- */
 function buildToolkit(){
-  $('#tkBody').innerHTML=window.TOOLKIT.map((s,i)=>`<details class="tks" ${i===0?'open':''}><summary>${esc(s.t)}</summary>${s.intro?`<p class="intro">${esc(s.intro)}</p>`:''}${s.items.map(it=>`<div class="tki"><h4>${esc(it.h)}</h4><div class="how">${esc(it.how)}</div>${it.ex?`<div class="ex">${esc(it.ex)}</div>`:''}${it.tr?`<div class="tr">${esc(it.tr)}</div>`:''}${it.bad?`<div class="bad">${esc(it.bad)}</div>`:''}</div>`).join('')}</details>`).join('')+'<p class="note" style="padding:6px 4px">Use these for your own sentences — don’t copy the examples into an exam answer.</p>';
+  $('#tkBody').innerHTML='<div class="tkintro">'+window.TOOLKIT_HEAD+'<p><a class="dl" href="IGCSE_French_A_Star_Toolkit.docx" download>⬇ Download as Word (.docx)</a></p></div>'+window.TOOLKIT_SECS.map((s,i)=>`<details class="tks" ${i===0?'open':''}><summary>${esc(s.t)}</summary><div class="tkc">${s.html}</div></details>`).join('');
 }
 function toggleToolkit(force){
   const tk=$('#toolkit'); const open=force===undefined?tk.hidden:force; tk.hidden=!open; $('#tkBtn').setAttribute('aria-pressed',open?'true':'false'); LS.set('tkOpen',open);

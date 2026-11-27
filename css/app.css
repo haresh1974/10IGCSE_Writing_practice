@@ -140,3 +140,8 @@ table.form td:first-child{background:#f1f4fa;font-weight:600;width:42%}
  table.form td:first-child{width:36%}
  .gin input{width:min(150px,52vw)}
 }
+
+.tkintro{padding:8px 12px;font-size:13.5px}.tkintro p{margin:3px 0}.tkintro a.dl{font-weight:700;color:var(--orange,#e07b00)}
+.tkc{padding:4px 12px 12px;font-size:13.5px;line-height:1.5;overflow-x:auto}.tkc p{margin:6px 0}.tkc ul,.tkc ol{padding-left:20px;margin:6px 0}
+.tkc table{border-collapse:collapse;width:100%;font-size:12.5px;margin:8px 0}.tkc th,.tkc td{border:1px solid #e3d9a8;padding:4px 6px;vertical-align:top;text-align:left}.tkc th{background:#fff3c4}
+@media print{#toolkit{display:none!important}}
