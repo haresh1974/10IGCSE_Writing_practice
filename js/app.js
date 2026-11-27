@@ -122,6 +122,29 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#tbClose')){ $('#tbp').hidden=true; document.body.classList.remove('tbopen'); }
 });
 document.addEventListener('change',e=>{ if(e.target.id==='tbEn') $('#tbp').classList.toggle('noen',!e.target.checked); });
+/* ---------- sentence ideas (own content, per pointer) ---------- */
+let idP=null;
+function loadIdeas(){
+  if(window.IDEAS) return Promise.resolve(window.IDEAS);
+  if(idP) return idP;
+  idP=new Promise(res=>{ const s=document.createElement('script'); s.src='data/ideas.js'; s.onload=()=>res(window.IDEAS); s.onerror=()=>{ idP=null; res(null); }; document.head.appendChild(s); });
+  return idP;
+}
+const TAGN={PRES:'present',IMP:'imparfait',PC:'passé composé',PQP:'plus-que-parfait',FUT:'future',VPROCHE:'near future',COND:'conditional',SI:'si-clause',SUBJ:'subjunctive',NEG:'negation',COMP:'comparison',REL:'relative pronoun',GER:'gérondif',AVD:'avant de…',APR:'après avoir…',CONN:'connectives',OPIN:'opinion',PRON:'pronouns'};
+function ideaTags(t){ const seen=new Set(); return t.split('+').map(x=>TAGN[x]).filter(x=>x&&!seen.has(x)&&seen.add(x)).map(x=>`<span class="itag${x==='negation'?' neg':''}">${x}</span>`).join(''); }
+async function toggleIdeas(btn){
+  const box=btn.closest('li').querySelector('.ideas'); const open=box.hidden;
+  if(!open){ box.hidden=true; btn.setAttribute('aria-expanded','false'); btn.querySelector('.rd').textContent='show ▾'; return; }
+  box.hidden=false; btn.setAttribute('aria-expanded','true'); btn.querySelector('.rd').textContent='hide ▴';
+  if(box.dataset.done) return;
+  box.innerHTML='<p class="note">Loading…</p>';
+  const D=await loadIdeas(); const L=D&&D[btn.dataset.ideas];
+  if(!L){ box.innerHTML='<p class="note">Sentence ideas could not be loaded. Check your connection and try again.</p>'; return; }
+  box.innerHTML=`<div class="ideahead">Build-your-own ideas for this pointer — adapt the details so they are true for <b>you</b>, then join them with your own sentences.</div>`+
+    L.map(([t,fr,en])=>`<div class="idea"><div class="itags">${ideaTags(t)}</div><div class="fr">${annotate(fr)}</div><div class="en">${esc(en)}</div></div>`).join('');
+  box.dataset.done='1';
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-ideas]'); if(b){ e.preventDefault(); toggleIdeas(b); } });
 function hintLine(refs,label){
   if(!refs||!refs.length) return '';
   return `<div class="hint"><span class="lbl">📖 ${esc(label||'Tricolore 4 — look up:')}</span>${refs.map(r=>chip(r)).join('')}</div>`;
@@ -167,7 +190,7 @@ function renderPaper(p,sec){
 }
 function bulletList(bullets,maps){
   return `<ol class="bl" style="counter-reset:b">`+bullets.map((b,i)=>{
-    const m=maps&&maps[i]; return `<li><span class="n">${i+1}</span>${annotate(b)}${m?hintLine(m.refs):''}</li>`;
+    const m=maps&&maps[i]; return `<li><span class="n">${i+1}</span>${annotate(b)}${m?hintLine(m.refs):''}<div class="ideabar"><button type="button" class="ideab" data-ideas="${esc(b)}" aria-expanded="false">💡 Sentence ideas <span class="rd">show ▾</span></button></div><div class="ideas" hidden></div></li>`;
   }).join('')+'</ol>';
 }
 function renderQ2(host,p){

@@ -168,3 +168,18 @@ button.pg .rd{font-size:11px;opacity:.7;margin-left:3px}
 .tbv{font-size:14px;line-height:1.55;columns:2;column-gap:18px}.tbv div{break-inside:avoid;padding:1px 0;border-bottom:1px dotted #e3e7f2}
 @media (max-width:640px){.tbv{columns:1}}
 #pop,#sheet{z-index:80}
+
+/* sentence ideas */
+.ideabar{margin-top:6px}
+button.ideab{font:inherit;font-size:13.5px;font-weight:700;color:#8a4b00;background:#fff4e0;border:1px solid #f0c987;border-radius:999px;padding:4px 12px;cursor:pointer}
+button.ideab:hover{background:#ffeccc}
+button.ideab .rd{font-weight:600;opacity:.75;margin-left:4px}
+.ideas{margin:8px 0 4px;padding:10px 12px;background:#fffaf0;border:1px solid #f4dcae;border-radius:10px}
+.ideahead{font-size:13.5px;color:#5b4a2a;margin-bottom:6px}
+.idea{padding:8px 0;border-top:1px dashed #ecd9ae}
+.idea:first-of-type{border-top:0}
+.idea .fr{font-size:16px;margin-top:3px}
+.idea .en{font-size:13.5px;color:#3b4252;margin-top:2px}
+.itags{display:flex;flex-wrap:wrap;gap:4px}
+.itag{font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--blue2);color:var(--blue)}
+.itag.neg{background:#fde8e8;color:#a31d1d}
