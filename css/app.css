@@ -183,3 +183,11 @@ button.ideab .rd{font-weight:600;opacity:.75;margin-left:4px}
 .itags{display:flex;flex-wrap:wrap;gap:4px}
 .itag{font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--blue2);color:var(--blue)}
 .itag.neg{background:#fde8e8;color:#a31d1d}
+
+/* translator */
+.trd{margin:10px 0;background:#fff;border:1px solid var(--line);border-radius:12px}
+.trd>summary{cursor:pointer;padding:10px 14px;font-weight:800;color:var(--blue)}
+.trb{padding:4px 14px 12px}
+.trb textarea{width:100%;box-sizing:border-box;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;resize:vertical}
+.trbar{height:8px;background:#e8ecf6;border-radius:99px;margin-top:8px;overflow:hidden}.trbar i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
+.trres{margin-top:10px;padding:10px 12px;background:#f4f7ff;border:1px solid #d9e2fb;border-radius:10px;font-size:17px;line-height:1.5}

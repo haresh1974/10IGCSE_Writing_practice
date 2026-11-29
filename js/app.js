@@ -365,9 +365,42 @@ function deHTML(k){
   const isV=VSET.has(k)||/^(être|avoir|aller|faire)$/.test(k);
   return `<div class="de" data-k="${esc(k)}"><span class="hw">${esc(k)}</span><span class="g">${esc(e[1]||'')}</span><button class="say" data-say="${esc(k)}" aria-label="Listen">🔊</button><button class="say" data-star="${esc(norm(k))}">${stars().includes(norm(k))?'⭐':'☆'}</button><div class="mn">${esc(e[0])}</div>${e[2]&&e[2]!==e[1]+'.'?`<div class="nt">${esc(e[2])}</div>`:''}${isV?`<div class="tipbar"><button class="btn sm" data-conj="${esc(k)}">Conjugation</button></div><div class="cj"></div>`:''}</div>`;
 }
+/* ---------- sentence translator (on-device, Transformers.js + Opus-MT) ---------- */
+const TR={pipes:{},lib:null};
+const TR_MODEL={'en-fr':'Xenova/opus-mt-en-fr','fr-en':'Xenova/opus-mt-fr-en'};
+async function trPipe(dir,onP){
+  if(TR.pipes[dir]) return TR.pipes[dir];
+  if(!TR.lib) TR.lib=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/+esm');
+  const {pipeline,env}=TR.lib; env.allowLocalModels=false; env.useBrowserCache=true;
+  TR.pipes[dir]=await pipeline('translation',TR_MODEL[dir],{dtype:'q8',progress_callback:onP});
+  return TR.pipes[dir];
+}
+function trSplit(t){ return (t.replace(/\s+/g,' ').trim().match(/[^.!?…]+[.!?…]*/g)||[]).map(x=>x.trim()).filter(Boolean); }
+function setupTranslate(){
+  const box=$('#trd'); if(!box) return; let dir='en-fr', last='';
+  const st=$('#trst'), bar=$('#trbar'), out=$('#trout');
+  $('#trdir').onclick=e=>{ const b=e.target.closest('[data-t]'); if(!b) return; dir=b.dataset.t; $$('#trdir button').forEach(x=>x.classList.toggle('on',x===b)); out.innerHTML=''; $('#trcp').hidden=true; };
+  $('#trcp').onclick=async()=>{ try{ await navigator.clipboard.writeText(last); st.textContent='Copied ✔'; }catch(_){ st.textContent='Select the text to copy.'; } };
+  $('#trgo').onclick=async()=>{
+    const src=$('#trin').value.trim(); if(!src) return;
+    const go=$('#trgo'); go.disabled=true; out.innerHTML=''; $('#trcp').hidden=true;
+    try{
+      st.textContent='Loading the translation model…'; bar.hidden=false; const fill=bar.firstElementChild; fill.style.width='3%';
+      const files={};
+      const pipe=await trPipe(dir,pr=>{ if(pr.status==='progress'&&pr.total){ files[pr.file]=[pr.loaded,pr.total]; let l=0,t=0; for(const k in files){ l+=files[k][0]; t+=files[k][1]; } fill.style.width=Math.max(3,Math.round(100*l/t))+'%'; st.textContent='Downloading model… '+Math.round(l/1048576)+' / '+Math.round(t/1048576)+' MB (only the first time)'; } });
+      bar.hidden=true; st.textContent='Translating…';
+      const parts=trSplit(src), res=[];
+      for(const part of parts){ const r=await pipe(part,{max_new_tokens:200}); res.push(((r[0]||{}).translation_text||'').trim()); }
+      last=res.join(' '); const fr=dir==='en-fr';
+      out.innerHTML=`<div class="trres ${fr?'fr':'en'}">${fr?annotate(last):esc(last)}</div>`; $('#trcp').hidden=false; st.textContent='Done ✔ (hover or tap French words for their meaning)';
+    }catch(err){
+      bar.hidden=true; st.textContent=''; out.innerHTML='<p class="note">The translator could not start. It needs an internet connection the first time, to download the model, and a recent browser. Please check your connection and try again.</p>'; console.error(err);
+    }finally{ go.disabled=false; }
+  };
+}
 function renderDict(q0){
   document.title='Dictionary · IGCSE French Writing';
-  app.innerHTML=`<div class="wrap"><div class="dsr"><div class="row"><input id="dq" type="search" placeholder="${dirFE?'Search a French word…':'Search an English word…'}" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="seg"><button data-d="fe" class="${dirFE?'on':''}">FR→EN</button><button data-d="ef" class="${dirFE?'':'on'}">EN→FR</button></div></div><div class="az" id="az">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l=>`<button data-l="${l}">${l}</button>`).join('')}<button data-l="*" title="My saved words">⭐</button></div></div><div id="dres"></div></div>`;
+  app.innerHTML=`<div class="wrap"><div class="dsr"><div class="row"><input id="dq" type="search" placeholder="${dirFE?'Search a French word…':'Search an English word…'}" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="seg"><button data-d="fe" class="${dirFE?'on':''}">FR→EN</button><button data-d="ef" class="${dirFE?'':'on'}">EN→FR</button></div></div><div class="az" id="az">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l=>`<button data-l="${l}">${l}</button>`).join('')}<button data-l="*" title="My saved words">⭐</button></div></div><details class="trd" id="trd"><summary>🌐 Translate a sentence (EN ⇄ FR)</summary><div class="trb"><div class="seg" id="trdir"><button data-t="en-fr" class="on">English → French</button><button data-t="fr-en">French → English</button></div><textarea id="trin" rows="4" placeholder="Type or paste a sentence…" spellcheck="false"></textarea><div class="row" style="gap:8px;margin-top:6px"><button class="btn" id="trgo">Translate</button><button class="btn sm" id="trcp" hidden>Copy</button><span class="note" id="trst" style="margin:0"></span></div><div class="trbar" id="trbar" hidden><i></i></div><div id="trout" class="trout"></div><p class="note">Runs <b>on your device</b> — nothing you type is sent anywhere. The first use downloads a translation model (about 100&nbsp;MB per direction); after that it works offline. Machine translation can be wrong, so use it to check meaning, not as an answer to copy.</p></div></details><div id="dres"></div></div>`;
   const inp=$('#dq'); inp.value=q0||'';
   const out=$('#dres');
   async function doSearch(){
@@ -395,6 +428,7 @@ function renderDict(q0){
     if(l==='*'){ const s=stars(); out.innerHTML=s.length?s.map(w=>LEX.get(w)?deHTML(w):`<div class="de"><span class="hw">${esc(w)}</span><div class="mn">${shortMeaning(w)}</div></div>`).join(''):'<div class="sub">Tap “☆ Save word” on any word to collect it here.</div>'; return; }
     if(dirFE) out.innerHTML=FR_KEYS.filter(o=>o.s[0]===l.toLowerCase()).slice(0,250).map(o=>deHTML(o.k)).join('');
     else { await loadEN(); const E=window.ENDATA||{}; out.innerHTML=Object.keys(E).filter(k=>strip(k)[0]===l.toLowerCase()).sort().slice(0,250).map(k=>`<div class="de"><span class="hw">${esc(E[k][0])}</span> → <b>${esc(E[k][1])}</b></div>`).join(''); } };
+  setupTranslate();
   out.onclick=e=>{ const c=e.target.closest('[data-conj]'); if(!c) return; const box=c.closest('.de').querySelector('.cj'); if(box.innerHTML){ box.innerHTML=''; return; } box.innerHTML='<div class="conj">'+conj(c.dataset.conj).map(([t,l])=>`<div><b>${t}</b>${l.filter(Boolean).map(esc).join('<br>')}</div>`).join('')+'</div>'; };
   doSearch(); if(q0) inp.focus();
 }
